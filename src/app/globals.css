@@ -1,0 +1,26 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/noto-sans-gujarati";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-surface-muted text-ink antialiased; line-height: 1.6; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-brand-500; }
+}
+
+/* Family tree connectors (pure CSS, no layout library) */
+.family-tree ul { display: flex; justify-content: center; padding-top: 24px; position: relative; list-style: none; margin: 0; }
+.family-tree li { position: relative; text-align: center; padding: 24px 8px 0; }
+.family-tree li::before, .family-tree li::after { content: ""; position: absolute; top: 0; right: 50%; width: 50%; height: 24px; border-top: 2px solid #d6d3d1; }
+.family-tree li::after { right: auto; left: 50%; border-left: 2px solid #d6d3d1; }
+.family-tree li:only-child::before, .family-tree li:only-child::after { display: none; }
+.family-tree li:only-child { padding-top: 0; }
+.family-tree li:first-child::before, .family-tree li:last-child::after { border: 0 none; }
+.family-tree li:last-child::before { border-right: 2px solid #d6d3d1; border-radius: 0 8px 0 0; }
+.family-tree li:first-child::after { border-radius: 8px 0 0 0; }
+.family-tree ul ul::before { content: ""; position: absolute; top: 0; left: 50%; height: 24px; border-left: 2px solid #d6d3d1; }
+.family-tree > ul { padding-top: 0; }
+.family-tree > ul > li { padding-top: 0; }
+.family-tree > ul > li::before, .family-tree > ul > li::after { display: none; }
