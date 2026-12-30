@@ -23,3 +23,5 @@ export const formatTime = (iso: string, l: Locale) =>
 /** Start of the given IST calendar day as an ISO instant (used for date-range filters). */
 export function istDayStartIso(ymd: string): string | null { return /^\d{4}-\d{2}-\d{2}$/.test(ymd) ? istInputToIso(`${ymd}T00:00`) : null; }
 export function istDayEndIso(ymd: string): string | null { return /^\d{4}-\d{2}-\d{2}$/.test(ymd) ? istInputToIso(`${ymd}T23:59`) : null; }
+/** Today's calendar date in IST as YYYY-MM-DD (mirrors the database's today_ist()). */
+export const istToday = (now = Date.now()) => new Date(now + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);

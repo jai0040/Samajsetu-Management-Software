@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { sanitizeSearch, parsePage } from "@/lib/search";
 import { formatDateTime } from "@/lib/datetime";
 import { signedUrlMap } from "@/lib/storage";
-import { formatNumber } from "@/lib/utils";
+import { formatNumber, formatINR } from "@/lib/utils";
 import { PEOPLE_ROLES } from "@/features/common";
 import { archiveMeeting, restoreMeeting, setMeetingStatus, addAllActiveAttendees, bulkSetAttendance, setAttendance, removeAttendee } from "@/features/meetings/actions";
 import { AddAttendeeForms } from "@/features/meetings/attendee-forms";
@@ -28,7 +28,7 @@ const ATT_STYLE = { invited: "bg-stone-100 text-stone-600", present: "bg-emerald
 type SP = { msg?: string; err?: string; q?: string; rs?: string; page?: string };
 
 export default async function MeetingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SP> }) {
-  await requireRole([...PEOPLE_ROLES]);
+  const profile = await requireRole([...PEOPLE_ROLES]);
   const { id } = await params; const sp = await searchParams; const { t, locale } = await getT();
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await createClient();
@@ -43,6 +43,9 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
   const from = (page - 1) * PAGE_SIZE;
   const { data: roster, count } = await rq.order("first_name").order("member_id").range(from, from + PAGE_SIZE - 1);
   const photos = await signedUrlMap(supabase, (roster ?? []).map((r) => r.photo_path));
+  const isAdmin = profile.role === "super_admin";
+  const { data: fin } = isAdmin ? await supabase.from("meeting_finance").select("income_total, expense_total, txn_count").eq("meeting_id", id).maybeSingle() : { data: null };
+  const income = Number(fin?.income_total ?? 0), expense = Number(fin?.expense_total ?? 0);
   const rate = m.total_count > 0 ? Math.round((m.present_count / m.total_count) * 100) : null;
   const stats: { key: keyof typeof ATT_STYLE; n: number }[] = [{ key: "present", n: m.present_count }, { key: "absent", n: m.absent_count }, { key: "excused", n: m.excused_count }, { key: "invited", n: m.invited_count }];
 
@@ -113,7 +116,16 @@ export default async function MeetingPage({ params, searchParams }: { params: Pr
         </>)}
       </Card>
 
-      <Card><CardHeader title={t.meetings.financeTitle} /><EmptyState icon={<HandCoins className="h-5 w-5" />} title={t.common.comingSoon} hint={t.meetings.financePending} /></Card>
+      <Card><CardHeader title={t.meetings.financeTitle} action={isAdmin && !archived && (
+        <div className="flex gap-3 text-sm font-semibold"><Link className="text-brand-700 hover:underline" href={`/income/new?meeting=${id}`}>+ {t.txn.addIncome}</Link><Link className="text-brand-700 hover:underline" href={`/expenses/new?meeting=${id}`}>+ {t.txn.addExpense}</Link></div>)} />
+        {!isAdmin ? <EmptyState icon={<HandCoins className="h-5 w-5" />} title={t.meetings.financeRestricted} /> : (
+          <div className="grid gap-3 p-5 sm:grid-cols-4">
+            <Link href={`/income?meeting=${id}`} className="rounded-lg border border-surface-line p-4 hover:bg-surface-muted/60"><p className="text-xs text-ink-soft">{t.txn.incomeTitle}</p><p className="text-xl font-bold text-emerald-700">{formatINR(income, locale)}</p></Link>
+            <Link href={`/expenses?meeting=${id}`} className="rounded-lg border border-surface-line p-4 hover:bg-surface-muted/60"><p className="text-xs text-ink-soft">{t.txn.expenseTitle}</p><p className="text-xl font-bold text-red-700">{formatINR(expense, locale)}</p></Link>
+            <div className="rounded-lg border border-surface-line p-4"><p className="text-xs text-ink-soft">{t.meetings.financeNet}</p><p className="text-xl font-bold">{formatINR(Math.round((income - expense) * 100) / 100, locale)}</p></div>
+            <div className="rounded-lg border border-surface-line p-4"><p className="text-xs text-ink-soft">{t.meetings.financeEntries}</p><p className="text-xl font-bold">{formatNumber(fin?.txn_count ?? 0, locale)}</p></div>
+          </div>)}
+      </Card>
     </div>
   );
 }

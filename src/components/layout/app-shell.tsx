@@ -46,9 +46,9 @@ export function AppShell({ fullName, role, children }: Props) {
   );
 
   return (
-    <div className="min-h-dvh lg:pl-64">
+    <div className="min-h-dvh lg:pl-64 print:pl-0">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-surface-line bg-white lg:flex">{brand}{nav}</aside>
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-surface-line bg-white lg:flex print:hidden">{brand}{nav}</aside>
 
       {/* Mobile drawer */}
       {open && <div className="fixed inset-0 z-40 bg-black/40 lg:hidden" onClick={() => setOpen(false)} aria-hidden />}
@@ -60,7 +60,7 @@ export function AppShell({ fullName, role, children }: Props) {
         {nav}
       </aside>
 
-      <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-surface-line bg-white/90 px-4 backdrop-blur sm:px-6">
+      <header className="sticky top-0 z-20 flex print:hidden h-16 items-center gap-3 border-b border-surface-line bg-white/90 px-4 backdrop-blur sm:px-6">
         <button type="button" aria-label={t.common.openMenu} onClick={() => setOpen(true)} className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-surface-muted lg:hidden"><Menu className="h-5 w-5" /></button>
         {canSearch && (
           <form role="search" action="/members" method="get" className="relative hidden max-w-md flex-1 sm:block">

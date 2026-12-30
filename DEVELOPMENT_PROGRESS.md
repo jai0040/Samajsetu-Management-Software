@@ -45,6 +45,24 @@
 - [ ] Browser/visual verification and live-Supabase verification (needs your project)
 - [ ] Audit log entries for meeting/attendance edits (Phase 5; created_by/updated_by/marked_by stored now)
 
-## Phase 4 – Ledger, Income, Expenses, Accounts, Cheques, Receipts  ⏳
+## Phase 4 – Ledger, Income, Expenses, Accounts, Cheques, Receipts  ✅ (code complete; UI flows need live-Supabase verification)
+- [x] Migration 0004: accounts, categories (13 seeded, EN+GU), unified `transactions` ledger (income/expense/transfer/adjustment), attachments, reconciliations, private `finance-files` bucket, RLS (Super Admin + Treasurer only, no DELETE policies)
+- [x] Balances are DERIVED from the ledger (views), never stored; transfers net to zero and are never income/expense
+- [x] Effective-money rule: pending/bounced cheques, expenses awaiting approval and cancelled entries do not move balances
+- [x] Append-only: financial fields immutable after posting; cancel with reason (who/when/why stored); cheque status only from pending; approval only by Super Admin
+- [x] Guards: no negative balances (incl. cancelling spent income), no future dates (IST), no date before account opening, cash/bank method must match account type, categories must match type
+- [x] Duplicate protection: idempotency key (double-submit), bank reference per account, cheque number+date+amount
+- [x] Meeting link via meetings.id on the ledger (no parallel money tables); meeting-wise totals derived (meeting_finance)
+- [x] Accounts: list/balances, create/edit/archive, statement with running balance, cash deposit/withdrawal/bank transfers, cheque tracker, reconciliation (+ optional Super-Admin adjustment)
+- [x] Income & expense: list (search, date/category/account/method/state filters, totals), create, detail, attachments, printable receipt (receipt numbers, cancelled watermark)
+- [x] Treasurer reads members/meetings only through limited directory views (no phone/address/DOB)
+- [x] Dashboard: real income/expense (month/year/all), balance, recent transactions; member contribution history; meeting finance panel
+- [x] Tests: 29 unit, 128 database-level, build, route guards, secret scan
+- [ ] Expense approval threshold has no settings screen yet: set with SQL (see README) until Settings (Phase 5)
+- [ ] Category management screen (Settings, Phase 5); categories are seeded and Super Admin can already write them in the DB
+- [ ] Receipt is browser-print (Print/Save as PDF); formatted PDF/Excel exports are Phase 5
+- [ ] Financial audit log (previous/new values) – Phase 5 (cancellations/approvals/cheque changes already store who/when on the row)
+- [ ] Browser/visual and live-Supabase verification (needs your project)
+
 ## Phase 5 – Reports, PDF/Excel, Audit logs, Backup/Restore  ⏳
 ## Phase 6 – Testing, responsive polish, performance, deployment  ⏳

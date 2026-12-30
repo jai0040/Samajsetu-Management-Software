@@ -6,7 +6,8 @@ import { getT } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
 import { fullName, calcAge, formatDate, describeRelation, type Gender, type RelationType } from "@/lib/people";
 import { signedUrl, signedUrlMap } from "@/lib/storage";
-import { formatDateTime } from "@/lib/datetime";
+import { formatDateTime, formatDay } from "@/lib/datetime";
+import { formatINR } from "@/lib/utils";
 import { PEOPLE_ROLES } from "@/features/common";
 import { archiveMember, restoreMember, removeRelationship, deleteDocument } from "@/features/members/actions";
 import { RelationshipForm } from "@/features/members/relationship-form";
@@ -25,7 +26,7 @@ const Row = ({ label, value }: { label: string; value?: string | null }) => (
 );
 
 export default async function MemberProfilePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ msg?: string; err?: string }> }) {
-  await requireRole([...PEOPLE_ROLES]);
+  const profile = await requireRole([...PEOPLE_ROLES]);
   const { id } = await params; const sp = await searchParams; const { t, locale } = await getT();
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const supabase = await createClient();
@@ -47,6 +48,8 @@ export default async function MemberProfilePage({ params, searchParams }: { para
   const spouseRel = rels.find((r) => r.relation_type === "spouse");
   const spouseM = spouseRel ? otherMap.get(spouseRel.member_id === id ? spouseRel.related_member_id : spouseRel.member_id) : null;
   const [photoUrl, docUrls] = await Promise.all([signedUrl(supabase, m.photo_path), signedUrlMap(supabase, (docs ?? []).map((d) => d.storage_path))]);
+  const isAdmin = profile.role === "super_admin";
+  const { data: gifts } = isAdmin ? await supabase.from("transaction_list").select("id, txn_date, amount, category_name, category_name_gu, status, is_effective, meeting_title").eq("type", "income").eq("member_id", id).order("txn_date", { ascending: false }).limit(20) : { data: null };
   const age = calcAge(m.date_of_birth);
   const s = t.members;
 
@@ -139,7 +142,14 @@ export default async function MemberProfilePage({ params, searchParams }: { para
                   </Link></li>))}
               </ul>)}
           </Card>
-          <Card><CardHeader title={s.contributions} /><EmptyState icon={<HandCoins className="h-5 w-5" />} title={t.common.comingSoon} hint={s.contributionsPending} /></Card>
+          <Card><CardHeader title={s.contributions} />
+            {!isAdmin ? <EmptyState icon={<HandCoins className="h-5 w-5" />} title={s.contributionsRestricted} />
+            : !gifts?.length ? <EmptyState icon={<HandCoins className="h-5 w-5" />} title={t.table.noResults} /> : (
+              <ul className="divide-y divide-surface-line text-sm">{gifts.map((g) => (
+                <li key={g.id}><Link href={`/transactions/${g.id}`} className="flex items-center justify-between gap-3 px-5 py-3 hover:bg-surface-muted/60">
+                  <span className="min-w-0"><span className="block truncate font-medium">{locale === "gu" && g.category_name_gu ? g.category_name_gu : g.category_name}{g.meeting_title ? ` · ${g.meeting_title}` : ""}</span><span className="block text-xs text-ink-soft">{formatDay(g.txn_date + "T00:00:00+05:30", locale)}{g.status === "cancelled" ? ` · ${t.txn.states.cancelled}` : !g.is_effective ? ` · ${t.txn.notCounted}` : ""}</span></span>
+                  <span className={`shrink-0 font-semibold ${g.status === "cancelled" ? "line-through opacity-60" : ""}`}>{formatINR(Number(g.amount), locale)}</span></Link></li>))}</ul>)}
+          </Card>
         </div>
       </div>
     </div>

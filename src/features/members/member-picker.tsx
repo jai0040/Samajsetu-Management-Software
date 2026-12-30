@@ -5,9 +5,9 @@ import { useI18n } from "@/lib/i18n/client";
 interface Hit { id: string; code: string; name: string; gender: string; place: string }
 
 /** Debounced server-backed combobox (scales to thousands of members). Submits the chosen id via a hidden input. */
-export function MemberPicker({ name = "related_member_id", exclude, label, endpoint = "/api/members/search", placeholder }: { name?: string; exclude?: string; label: string; endpoint?: string; placeholder?: string }) {
+export function MemberPicker({ name = "related_member_id", exclude, label, endpoint = "/api/members/search", placeholder, initial }: { name?: string; exclude?: string; label: string; endpoint?: string; placeholder?: string; initial?: { id: string; name: string; code: string } }) {
   const { t } = useI18n();
-  const [q, setQ] = useState(""); const [hits, setHits] = useState<Hit[]>([]); const [chosen, setChosen] = useState<Hit | null>(null);
+  const [q, setQ] = useState(""); const [hits, setHits] = useState<Hit[]>([]); const [chosen, setChosen] = useState<Hit | null>(initial ? { ...initial, gender: "", place: "" } : null);
   const [state, setState] = useState<"idle" | "loading" | "done">("idle"); const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {

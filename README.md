@@ -33,6 +33,13 @@ In Supabase → Authentication → Providers → Email: **disable "Allow new use
    ```
    (A profile row is created automatically by a trigger with the least-privileged `member` role, which has no staff access.)
 
+## Finance setup notes
+- Apply migrations 0001–0004 in order. Then create your cash/bank accounts in the app (Accounts → Add account) with their opening balances.
+- Optional expense approval: expenses at or above a threshold wait for Super Admin approval. Enable in the SQL editor:
+  `update public.app_settings set expense_approval_threshold = 10000;`  (use `null` to disable)
+- Receipt number prefix / footer: `update public.app_settings set receipt_prefix = 'SS', receipt_footer = 'Thank you for your contribution';`
+- Rules to know: posted entries cannot be edited (cancel + re-enter); accounts cannot go below zero; cheques count toward the balance only when marked Cleared.
+
 ## 5. Run
 ```bash
 npm run dev          # http://localhost:3000
